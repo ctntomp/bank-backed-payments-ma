@@ -5,7 +5,7 @@ A thesis project investigating how the retail payments market could be disrupted
 
 An interactive version of the two-sided market model from my MSc Economics thesis at Humboldt-Universität zu Berlin. European banks are launching account-to-account (A2A) payment schemes such as Wero and Bizum to compete with Visa and Mastercard. Move the sliders and watch when a new scheme can profitably enter, what it has to pay consumers, what it charges merchants, and why bank backing can have ambiguous effects.
 
-**Live demo:** [https://USERNAME.github.io/a2a-entry-simulator/](https://ctntomp.github.io/bank-backed-payments-ma/)
+**Live demo:** [https://ctntomp.github.io/bank-backed-payments-ma/](https://ctntomp.github.io/bank-backed-payments-ma/)
 ![Screenshot from the tool](screenshot.png)
 
 ## What you can do
