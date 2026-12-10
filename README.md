@@ -50,7 +50,3 @@ It is a single self-contained file. Download or clone the repository and open `i
 ## Citation
 
 Catania, T. (2026). *Bank-Led Entry into Card-Dominated Retail Payments: A Two-Sided Market Analysis.* Master's thesis, Humboldt-Universität zu Berlin.
-
-## Licence
-
-Code released under the MIT Licence; see [LICENSE](LICENSE). The thesis text itself is not part of this repository.
