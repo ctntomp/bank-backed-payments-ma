@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bank-Led Entry Simulator</title>
+<meta name="claude:search" content="An interactive economics simulator in which sliders change a two-sided market model of payments at the checkout. Visitors see whether a new account-to-account payment app can profitably enter against card networks, with live charts of profit, fees and adoption, a guided tour and a policy panel on interchange fee caps. It resembles an explorable explanation or a model playground.">
+<meta name="description" content="Interactive two-sided market model: when can a bank-backed account-to-account payment scheme such as Wero or Bizum profitably enter a checkout market dominated by card networks?">
+<meta property="og:title" content="Bank-Led Entry Simulator">
+<meta property="og:description" content="Move the sliders and see when a bank-backed payment app can win the checkout from the card networks.">
+<meta property="og:type" content="website">
+<!-- After publishing, uncomment and point to your own URL so link previews show the screenshot:
+<meta property="og:image" content="https://USERNAME.github.io/a2a-entry-simulator/assets/screenshot.png">
+-->
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='7' width='26' height='18' rx='3' fill='%233b36b3'/%3E%3Crect x='3' y='11' width='26' height='3' fill='%23fff'/%3E%3Cpath d='M8 20h8' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+/* VOICE: a clear explainer for recruiters in competition, consulting and payments.
+   IDEA: a checkout-counter workbench; inputs on the left like a terminal keypad.
+   PICTURE: the verdict and its receipt of numbers, then the profit curve.
+   COLOUR and TYPE: cool paper, ink indigo accent, three validated series hues.
+   LAYOUT: controls column + results column, findings and glossary below. */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f7; --surface: #ffffff; --surface-2: #eceef3;
+  --ink: #14161d; --ink-2: #4c5160; --ink-3: #6b7081; --line: #d9dce4;
+  --accent: #3b36b3; --accent-soft: #e6e5f8; --on-accent: #ffffff;
+  --good: #0f7a2f; --good-soft: #e1f2e5; --bad: #b3261e; --bad-soft: #f9e3e1; --warn: #8a5a00; --warn-soft: #fbefd5;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --ref: #8a8f9c;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1116; --surface: #181b22; --surface-2: #20242d; --ink: #eef0f5; --ink-2: #b4b9c6;
+    --ink-3: #8d93a2; --line: #2d323d; --accent: #a9a5ff; --accent-soft: #2a2858; --on-accent: #12112b;
+    --good: #5fd27d; --good-soft: #17301f; --bad: #ff8a80; --bad-soft: #3a1c1b; --warn: #f2c35b; --warn-soft: #3a2f14;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --ref: #7d8391; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1116; --surface: #181b22; --surface-2: #20242d; --ink: #eef0f5; --ink-2: #b4b9c6;
+  --ink-3: #8d93a2; --line: #2d323d; --accent: #a9a5ff; --accent-soft: #2a2858; --on-accent: #12112b;
+  --good: #5fd27d; --good-soft: #17301f; --bad: #ff8a80; --bad-soft: #3a1c1b; --warn: #f2c35b; --warn-soft: #3a2f14;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --ref: #7d8391; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); overflow-x: clip; }
+img { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.12; }
+h1 { font-size: clamp(1.9rem, 4.2vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; max-width: 22ch; }
+h2 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.02rem; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font: 500 0.72rem/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+button:focus-visible, input:focus-visible, summary:focus-visible, [contenteditable]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<style>
+header.hero { display: grid; gap: 14px; padding-bottom: 26px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.hero .lede { max-width: 66ch; color: var(--ink-2); font-size: 1.04rem; }
+.hero .byline { font-size: 0.85rem; color: var(--ink-3); }
+.hero .cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { font: 600 0.92rem var(--body); border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); padding: 10px 16px; border-radius: 10px; cursor: pointer; min-height: 44px; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:hover { filter: brightness(1.08); }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+.presets .eyebrow { margin-right: 4px; }
+.chip { font: 500 0.86rem var(--body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 12px; border-radius: 999px; cursor: pointer; min-height: 38px; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+</style>
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">Interactive model · payment Technology · industrial organisation</span>
+    <h1>Can a bank-backed payment network win the checkout from card networks?</h1>
+    <p class="lede">European banks are launching account-to-account (A2A) payment schemes such as Wero and Bizum to compete with Visa and Mastercard. This showcase runs the two-sided market model from my master thesis paper. You can move the sliders and then see when a new scheme can profitably enter, what it offers consumers, what it charges vendors, plus why the banks backing it can have ambiguous effects.</p>
+    <div class="cta">
+      <button class="btn" id="tour-start" type="button">How to use this tool</button>
+      <span class="byline">Tom Catania · MSc Economics @ Humboldt Universität zu Berlin, 2026 · Reference: “Bank-Led Entry into Card-Dominated Retail Payments: A Two-Sided Market Analysis”</span>
+    </div>
+  </header>
+
+  <div class="presets" role="group" aria-label="Scenarios">
+    <span class="eyebrow">Choose a scenario</span>
+    <button class="chip" type="button" data-preset="base" aria-pressed="true">Thesis example</button>
+    <button class="chip" type="button" data-preset="startup" aria-pressed="false">Startup case</button>
+    <button class="chip" type="button" data-preset="rewards" aria-pressed="false">Generous card rewards</button>
+    <button class="chip" type="button" data-preset="consortium" aria-pressed="false">Bank consortium</button>
+    <button class="chip" type="button" data-preset="sticky" aria-pressed="false">Habit-driven buyers</button>
+  </div>
+
+  <style>
+  .bench { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 22px; align-items: start; }
+  @media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .controls { display: grid; gap: 18px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+  @media (max-width: 860px) { .controls { position: static; } }
+  .group { display: grid; gap: 12px; transition: opacity 0.2s; }
+  .group + .group { border-top: 1px solid var(--line); padding-top: 16px; }
+  .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 10px; }
+  .seg button { font: 500 0.8rem/1.2 var(--body); border: 0; background: transparent; color: var(--ink-2); padding: 8px 4px; border-radius: 7px; cursor: pointer; min-height: 40px; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+  .seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ctrl { display: grid; gap: 4px; align-content: start; }
+  .ctrl .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .ctrl label { font-size: 0.88rem; font-weight: 500; }
+  .ctrl .sym { font: 400 0.74rem var(--mono); color: var(--ink-3); margin-left: 4px; }
+  .ctrl output { font: 500 0.86rem var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+  .ctrl .hint { font-size: 0.76rem; color: var(--ink-3); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0; min-height: 28px; }
+  .ctrl.key label { font-weight: 600; }
+  .sublabel { font-size: 0.82rem; font-weight: 500; color: var(--ink-2); }
+  </style>
+  <div class="bench">
+    <aside class="panel controls" id="controls" aria-label="Model inputs">
+      <div class="group">
+        <span class="eyebrow">Who is entering?</span>
+        <div class="seg" role="group" aria-label="Entrant">
+          <button id="m-indep" type="button" data-model="indep" aria-pressed="true">Independent</button>
+          <button id="m-bank" type="button" data-model="bank" aria-pressed="false">Bank-led</button>
+          <button id="m-sw" type="button" data-model="sw" aria-pressed="false">Sticky consumers</button>
+        </div>
+        <div class="ctrl key">
+          <div class="top"><label for="beta">Existing user base<span class="sym">β</span></label><output id="o-beta" data-dyn=""></output></div>
+          <input type="range" id="beta" min="0" max="1" step="0.01">
+          <span class="hint">= adressable market for the new retail payment service. Share of buyers who already use the entrant service for transfers or online payments.&nbsp;</span>
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="eyebrow">Buyers and Sellers</span>
+        <div class="ctrl">
+          <div class="top"><label for="bS">Sellers gain from switching (top end)<span class="sym">b̄<sub>S</sub></span></label><output id="o-bS" data-dyn=""></output></div>
+          <input type="range" id="bS" min="0.4" max="3" step="0.05">
+          <span class="hint">Sellers differ: some gain this amount per payment, others less or more. Think of it as medium or mode.</span>
+        </div>
+        <div class="ctrl">
+          <div class="top"><label for="lB">Buyers network benefit of A2A acceptance<span class="sym">λ<sub>B</sub></span></label><output id="o-lB" data-dyn=""></output></div>
+          <input type="range" id="lB" min="0.1" max="1.5" step="0.05">
+        </div>
+        <div class="ctrl">
+          <div class="top"><label for="lS">Sellers value of A2A users<span class="sym">λ<sub>S</sub></span></label><output id="o-lS" data-dyn=""></output></div>
+          <input type="range" id="lS" min="0.2" max="3" step="0.05">
+        </div>
+        <div class="ctrl">
+          <div class="top"><label for="cA">A2A's cost per payment<span class="sym">c<sub>A</sub></span></label><output id="o-cA" data-dyn=""></output></div>
+          <input type="range" id="cA" min="0" max="1" step="0.05">
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="eyebrow">The card networks</span>
+        <div class="ctrl">
+          <div class="top"><label for="pC">Card fee for consumers<span class="sym">p<sub>C</sub></span></label><output id="o-pC" data-dyn=""></output></div>
+          <input type="range" id="pC" min="-0.6" max="0.3" step="0.05">
+          <span class="hint">Negative values mean a reward, such as cashback. All values are per unit of transaction volume.</span>
+        </div>
+        <div class="ctrl">
+          <div class="top"><label for="mC">Card fee for merchants<span class="sym">m<sub>C</sub></span></label><output id="o-mC" data-dyn=""></output></div>
+          <input type="range" id="mC" min="0.1" max="1.2" step="0.05">
+        </div>
+        <div class="ctrl">
+          <div class="top"><label for="cC">Card network's cost<span class="sym">c<sub>C</sub></span></label><output id="o-cC" data-dyn=""></output></div>
+          <input type="range" id="cC" min="0" max="0.6" step="0.05">
+        </div>
+      </div>
+
+      <div class="group" id="g-bank">
+        <span class="eyebrow">The banks backing A2A</span>
+        <div class="ctrl">
+          <div class="top"><label for="piI">Banks' margin on each card payment<span class="sym">π<sub>I</sub></span></label><output id="o-piI" data-dyn=""></output></div>
+          <input type="range" id="piI" min="0" max="1" step="0.05">
+          <span class="hint">What a bank loses when its customer pays by A2A instead of card.</span>
+        </div>
+        <div class="ctrl">
+          <div class="top"><label for="sigma">Banks' ownership of the entrant<span class="sym">σ</span></label><output id="o-sigma" data-dyn=""></output></div>
+          <input type="range" id="sigma" min="0" max="1" step="0.05">
+        </div>
+        <div class="ctrl">
+          <span class="sublabel">Who determines banks' compensation?</span>
+          <div class="seg two" role="group" aria-label="Control">
+            <button id="c-scheme" type="button" data-control="scheme" aria-pressed="true">A2A</button>
+            <button id="c-bank" type="button" data-control="bank" aria-pressed="false">Banks</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="group" id="g-sw">
+        <span class="eyebrow">Consumer habits</span>
+        <div class="ctrl">
+          <div class="top"><label for="sbar">Switching cost (top end)<span class="sym">s̄</span></label><output id="o-sbar" data-dyn=""></output></div>
+          <input type="range" id="sbar" min="0" max="1.5" step="0.05">
+          <span class="hint">Habit, inertia or an unfamiliar checkout experience. Consumers can differ between zero and this value.</span>
+        </div>
+      </div>
+    </aside>
+
+    <style>
+    .results { display: grid; gap: 18px; min-width: 0; }
+    .verdict { display: grid; gap: 14px; }
+    .verdict-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; font: 600 0.9rem var(--body); padding: 6px 12px 6px 10px; border-radius: 999px; }
+    .pill svg { width: 16px; height: 16px; }
+    .pill.good { background: var(--good-soft); color: var(--good); }
+    .pill.bad { background: var(--bad-soft); color: var(--bad); }
+    .story { color: var(--ink-2); max-width: 70ch; }
+    .story strong { color: var(--ink); font-weight: 600; }
+    .receipt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); }
+    @media (max-width: 620px) { .receipt { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .stat { padding: 12px 10px 12px 0; display: grid; gap: 2px; align-content: start; }
+    .stat .k { font-size: 0.78rem; color: var(--ink-3); }
+    .stat .v { font: 500 1.35rem/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+    .stat .s { font-size: 0.76rem; color: var(--ink-3); }
+    .reply { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; }
+    .reply p { font-size: 0.9rem; color: var(--ink-2); }
+    .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
+    .chart-card { display: grid; gap: 10px; }
+    .chart-card .sub { font-size: 0.86rem; color: var(--ink-3); max-width: 70ch; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.82rem; color: var(--ink-2); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; }
+    .legend i.dash { border-top-style: dashed; }
+    .chart { position: relative; width: 100%; min-width: 0; }
+    .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart text { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
+    .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.78rem; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); min-width: 150px; z-index: 2; }
+    .tip b { font-family: var(--mono); font-weight: 500; }
+    .tip .row { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .tip .row span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+    .tip i { width: 10px; height: 2px; display: inline-block; }
+    .two-charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+    @media (max-width: 1040px) { .two-charts { grid-template-columns: minmax(0, 1fr); } }
+    details.panel { font-size: 0.86rem; }
+    details summary { cursor: pointer; color: var(--ink-2); }
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    table { border-collapse: collapse; font: 0.8rem var(--mono); font-variant-numeric: tabular-nums; width: 100%; }
+    th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--ink-3); font-weight: 500; }
+    </style>
+    <main class="results">
+      <section class="panel verdict" id="verdict" aria-live="polite">
+        <div class="verdict-head">
+          <h2 id="v-title" data-dyn=""></h2>
+          <span id="v-pill" class="pill bad" data-dyn=""></span>
+        </div>
+        <p class="story" id="v-story" data-dyn=""></p>
+        <div id="v-warn" class="warnbox" hidden="" data-dyn=""></div>
+        <div class="receipt" id="receipt">
+          <div class="stat"><span class="k">Sellers accepting A2A</span><span class="v" id="k-n" data-dyn=""></span><span class="s">of all merchants</span></div>
+          <div class="stat"><span class="k">Extra reward vs. card</span><span class="v" id="k-rew" data-dyn=""></span><span class="s">per payment, to consumers</span></div>
+          <div class="stat"><span class="k">Fee charged to sellers</span><span class="v" id="k-m" data-dyn=""></span><span class="s">per payment</span></div>
+          <div class="stat"><span class="k">Entry needs a user base of</span><span class="v" id="k-thr" data-dyn=""></span><span class="s" id="k-thr-s" data-dyn=""></span></div>
+        </div>
+        <div class="reply" id="reply">
+          <span class="eyebrow">How the card networks reply</span>
+          <p id="reply-text" data-dyn=""></p>
+        </div>
+      </section>
+
+      <section class="panel chart-card" id="profit-card">
+        <h3>Profit of the new scheme as its user base grows</h3>
+        <p class="sub">Each line is the entrant's profit at the inputs on the left. Dashed markers show where entry starts to yield a positive payoff. The shaded band is your current user base.</p>
+        <div class="legend" id="lg-profit" data-dyn=""></div>
+        <div class="chart" id="ch-profit" data-dyn=""></div>
+      </section>
+
+      <div class="two-charts">
+        <section class="panel chart-card" id="fees-card">
+          <h3>Fees the entrant sets</h3>
+          <p class="sub">Per payment, for the selected entrant. Below the card line, consumers get more from an A2A entrant than from the card.</p>
+          <div class="legend" id="lg-fees" data-dyn=""></div>
+          <div class="chart" id="ch-fees" data-dyn=""></div>
+        </section>
+        <section class="panel chart-card" id="reach-card">
+          <h3>Who joins</h3>
+          <p class="sub">Share of merchants that accept A2A, and share of all consumers who pay with it.</p>
+          <div class="legend" id="lg-reach" data-dyn=""></div>
+          <div class="chart" id="ch-reach" data-dyn=""></div>
+        </section>
+      </div>
+
+      <style>
+      .policy { display: grid; gap: 14px; }
+      .policy .sliders { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+      @media (max-width: 620px) { .policy .sliders { grid-template-columns: minmax(0, 1fr); } }
+      .policy td .tag { display: inline-block; font: 600 0.72rem var(--body); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+      .tag.up { background: var(--good-soft); color: var(--good); }
+      .tag.down { background: var(--bad-soft); color: var(--bad); }
+      .policy table td:nth-child(5) { text-align: left; }
+      .policy table td:first-child { font-family: var(--body); }
+      .policy .foot { font-size: 0.8rem; color: var(--ink-3); }
+      .policy .row-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      </style>
+      <section class="panel policy" id="policy">
+        <span class="eyebrow">Policy lab</span>
+        <h3>What if regulators cut the interchange cap?</h3>
+        <p class="sub" style="font-size:0.86rem;color:var(--ink-3)">The cap limits the fee the merchant's bank pays the consumers bank on each card payment. Cutting it helps some and hurts others. The table below compares the inputs on the left with a lower cap.</p>
+        <div class="sliders">
+          <div class="ctrl">
+            <div class="top"><label for="cut">Cut in the cap per payment<span class="sym">Δā</span></label><output id="o-cut" data-dyn=""></output></div>
+            <input type="range" id="cut" min="0" max="0.4" step="0.05">
+          </div>
+          <div class="ctrl">
+            <div class="top"><label for="kappa">Share of interchange banks keep<span class="sym">κ</span></label><output id="o-kappa" data-dyn=""></output></div>
+            <input type="range" id="kappa" min="0" max="1" step="0.05">
+            <span class="hint">The rest funds card rewards for consumers.</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="policy-tbl" data-dyn=""></table>
+        </div>
+        <p class="story" id="policy-sum" data-dyn=""></p>
+        <div class="row-actions">
+          <button class="btn ghost" id="policy-apply" type="button">Apply the lower cap to the model</button>
+          <span class="foot">Assumption: interchange passes through one-for-one to card fees, and banks keep a share κ of it as margin.</span>
+        </div>
+      </section>
+
+      <details class="panel">
+        <summary>Show the numbers behind the charts</summary>
+        <div class="table-wrap"><table id="tbl" data-dyn=""></table></div>
+      </details>
+    </main>
+  </div>
+
+  <style>
+  section.findings { margin-top: 44px; display: grid; gap: 18px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .finding { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 8px; align-content: start; }
+  .finding p { font-size: 0.9rem; color: var(--ink-2); }
+  .finding .tag { font: 500 0.72rem var(--mono); color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+  section.how { margin-top: 44px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+  @media (max-width: 860px) { section.how { grid-template-columns: minmax(0, 1fr); } }
+  section.how > .panel { display: grid; gap: 14px; align-content: start; }
+  .steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; font-size: 0.92rem; color: var(--ink-2); }
+  .steps li::before { counter-increment: s; content: counter(s); font: 600 0.8rem/28px var(--mono); text-align: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+  .steps b { color: var(--ink); font-weight: 600; }
+  .note { font-size: 0.88rem; color: var(--ink-2); }
+  dl.gloss { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: 0.9rem; }
+  dl.gloss dt { font-weight: 600; }
+  dl.gloss dd { margin: 0; color: var(--ink-2); }
+  @media (max-width: 520px) { dl.gloss { grid-template-columns: minmax(0, 1fr); } dl.gloss dd { margin-bottom: 6px; } }
+  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 0.82rem; color: var(--ink-3); display: grid; gap: 6px; }
+  </style>
+  <section class="findings">
+    <span class="eyebrow">What the model shows</span>
+    <h2>Five results, plain language</h2>
+    <div class="cards">
+      <article class="finding"><span class="tag">User base first</span><h3>No users, no entry</h3><p>A scheme that nobody uses yet earns nothing at the checkout, whatever its fees. Entry pays only once enough consumers already know the app from transfers or online shopping. That is why Wero and Bizum started with peer-to-peer payments.</p></article>
+      <article class="finding"><span class="tag">Divide and conquer</span><h3>Pay consumers, charge merchants</h3><p>Cards work everywhere, so consumers only switch if the app pays them for its smaller reach. The entrant funds that reward from merchant fees. The reward shrinks as more vendors sign up and disappears at full acceptance.</p></article>
+      <article class="finding"><span class="tag">No price war</span><h3>The card networks don't fight on fees</h3><p>Cutting the card fee would cost margin on every card payment, while only A2A users could switch. In a sweep of about 470,000 parameter combinations, the card network keeps its fees in 99.5 per cent of them.</p></article>
+      <article class="finding"><span class="tag">The banks' dilemma</span><h3>Banks give up their card margin</h3><p>Every payment that moves to the app costs the issuing bank its card margin. However the scheme is governed, that loss raises the user base needed for entry. Ownership and control only change how the remaining profit is shared.</p></article>
+      <article class="finding"><span class="tag">Policy</span><h3>Lower interchange helps bank-led entry most</h3><p>Capping interchange shrinks what banks lose when customers switch to the app. The cap therefore lowers the entry hurdle for a bank-led scheme more than for an independent one.</p></article>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="panel">
+      <span class="eyebrow">How the model works</span>
+      <h3>A three-stage game</h3>
+      <ol class="steps">
+        <li><span><b>The entrant sets two fees:</b> one for consumers (often negative, a reward) and one for merchants.</span></li>
+        <li><span><b>Sellers decide whether to accept the app.</b> Each seller gains a different amount from it, and more A2A users make accepting it more attractive.</span></li>
+        <li><span><b>Buyers who know the app choose how to pay.</b> They compare it with a card that every seller accepts, and use the app only if it is at least as good.</span></li>
+      </ol>
+      <p class="note">Fees and benefits are in illustrative units per payment. Card acceptance is universal. The results describe when entry pays, not how large real-world fees are.</p>
+    </div>
+    <div class="panel">
+      <span class="eyebrow">Glossary</span>
+      <dl class="gloss">
+        <dt>A2A payment</dt><dd>Money moves directly from the consumers bank account to the merchants' without intermediaries.</dd>
+        <dt>Two-sided market</dt><dd>A platform that needs two groups at once, here consumers and merchants. Each side values the platform more when the other side is on it.</dd>
+        <dt>Network effect</dt><dd>The extra value one side gets from more members on the other side.</dd>
+        <dt>Interchange fee</dt><dd>The fee the merchants bank pays the consumers bank on each card payment. Capped to 0.2 and 0.3 per cent in the EU since 2015 (IFR).</dd>
+        <dt>Issuer margin</dt><dd>What the consumers bank keeps on a card payment. It is lost when the customer pays by A2A instead.</dd>
+        <dt>Entry threshold</dt><dd>The smallest user base at which the new scheme makes a profit.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <footer>
+    <p>Model: entrant profit β·n·(X₀ − D·n) with X₀ = b̄<sub>S</sub> + λ<sub>S</sub>β − c<sub>A</sub> + p<sub>C</sub> − λ<sub>B</sub> and D = b̄<sub>S</sub> − λ<sub>B</sub>. Bank-led variants subtract the banks' compensation; the switching-cost variant follows the thesis extension chapter. Card acceptance is set to 100 per cent to benchmark for entrant success.</p>
+    <p>This is a stylised model for building intuition. It is not a forecast for any real scheme.</p>
+  </footer>
+</div>
+
+<style>
+/* Texts that change with the sliders. Hidden on the page; shown and editable in edit mode. */
+#copy { display: none; }
+#copy p, #copy h4 { margin: 0; }
+#copy .item { display: grid; gap: 4px; }
+#copy .key { font: 500 0.72rem var(--mono); color: var(--ink-3); }
+#copy .val { border: 1px dashed var(--line); border-radius: 8px; padding: 6px 8px; font-size: 0.9rem; background: var(--surface); }
+</style>
+<div id="copy" aria-hidden="true">
+  <h4>Verdict titles and labels</h4>
+  <div class="item"><span class="key">name.indep</span><p class="val" data-t="name.indep">Independent entrant</p></div>
+  <div class="item"><span class="key">name.bank</span><p class="val" data-t="name.bank">Bank-led entrant</p></div>
+  <div class="item"><span class="key">name.sw</span><p class="val" data-t="name.sw">Entrant facing sticky consumers</p></div>
+  <div class="item"><span class="key">pill.in</span><p class="val" data-t="pill.in">Entry pays</p></div>
+  <div class="item"><span class="key">pill.out</span><p class="val" data-t="pill.out">Stays out</p></div>
+  <div class="item"><span class="key">thr.any (under the threshold figure)</span><p class="val" data-t="thr.any">any user base above zero</p></div>
+  <div class="item"><span class="key">thr.of (under the threshold figure)</span><p class="val" data-t="thr.of">of consumers</p></div>
+  <div class="item"><span class="key">thr.share · {pct}</span><p class="val" data-t="thr.share">{pct} of consumers</p></div>
+  <div class="item"><span class="key">thr.never</span><p class="val" data-t="thr.never">more than all consumers</p></div>
+
+  <h4>Verdict stories · placeholders {beta} {n} {reward} {mA} {thr} {tau} {bi} {pi} {q} {who} {subsidy}</h4>
+  <div class="item"><span class="key">story.indep.in</span><p class="val" data-t="story.indep.in">With <strong>{beta}</strong> of consumers already using A2A services, the entrant signs up <strong>{n}</strong> of merchants. Because cards work everywhere, it must give buyers&nbsp;<strong>{reward}</strong> more per payment than a card does, and it funds this with a merchant fee of <strong>{mA}</strong>.</p></div>
+  <div class="item"><span class="key">story.indep.out</span><p class="val" data-t="story.indep.out">With only <strong>{beta}</strong> of consumers using the app, no fee combination covers the cost of luring merchants and consumers away from cards. Entry starts to pay at <strong>{thr}</strong>.</p></div>
+  <div class="item"><span class="key">story.bank.in</span><p class="val" data-t="story.bank.in">Here {who}. The banks receive <strong>{tau}</strong> per A2A payment{subsidy}. The entrant signs up <strong>{n}</strong> of merchants. Without the banks' card margin to make up, entry would already pay from {bi}; with it, the threshold is <strong>{thr}</strong>.</p></div>
+  <div class="item"><span class="key">story.bank.out</span><p class="val" data-t="story.bank.out">Every A2A payment costs the banks their card margin of {pi}, and the A2A entrant has to make up for it. That lifts the barrier from {bi} to <strong>{thr}</strong>, whoever controls the scheme. At {beta} A2A does not enter.</p></div>
+  <div class="item"><span class="key">story.who.scheme</span><p class="val" data-t="story.who.scheme">A2A sets the banks' compensation</p></div>
+  <div class="item"><span class="key">story.who.bank</span><p class="val" data-t="story.who.bank">the banks set their own compensation</p></div>
+  <div class="item"><span class="key">story.subsidy</span><p class="val" data-t="story.subsidy">, which means the owners subsidise A2A</p></div>
+  <div class="item"><span class="key">story.sw.in</span><p class="val" data-t="story.sw.in">Consumers have to overcome a switching cost, so only <strong>{q}</strong> of those who know A2A actually use it. To win them, the entrant offers <strong>{reward}</strong> more per payment than a card. Merchants accepting: <strong>{n}</strong>.</p></div>
+  <div class="item"><span class="key">story.sw.out</span><p class="val" data-t="story.sw.out">Switching costs make each new user expensive to win. At {beta} the entrant stays out; it needs <strong>{thr}</strong>.</p></div>
+  <div class="item"><span class="key">story.irregular</span><p class="val" data-t="story.irregular">The inputs violate the model's regularity condition.</p></div>
+  <div class="item"><span class="key">warn.regularity</span><p class="val" data-t="warn.regularity">Raise the merchants gain above the consumers value of more acceptance (b̄<sub>S</sub> &gt; λ<sub>B</sub>). Otherwise the entrant would sign up all merchants or none, and the model has no interior solution.</p></div>
+
+  <h4>Card network reply · placeholder {price}</h4>
+  <div class="item"><span class="key">reply.blockaded</span><p class="val" data-t="reply.blockaded">Nothing to do: at these inputs an independent entrant does not find entry profitable, so the card networks maintain their current fees.</p></div>
+  <div class="item"><span class="key">reply.keep</span><p class="val" data-t="reply.keep">Card incumbents do not change their fees. A lower card fee would cost them margin on every card payment, while only A2A users could be induced to switch. Entry is accommodated.</p></div>
+  <div class="item"><span class="key">reply.cut</span><p class="val" data-t="reply.cut">Card incumbents cut the consumer fee to {price}. A2A's user base is large and the card margin high enough to make defending worthwhile. The entrant still enters, with fewer merchants.</p></div>
+  <div class="item"><span class="key">reply.deter</span><p class="val" data-t="reply.deter">Card incumbents cut the consumer fee to {price}, low enough that entry no longer pays. This deterrence case is rare in the model.</p></div>
+  <div class="item"><span class="key">reply.note</span><p class="val" data-t="reply.note">(Computed for the independent entrant, similar to the thesis.)</p></div>
+
+  <h4>Policy lab · placeholders {cut} {shops} {rewards} {margin} {ti0} {ti1} {tb0} {tb1}</h4>
+  <div class="item"><span class="key">policy.none</span><p class="val" data-t="policy.none">Move the first slider to cut the cap and compare.</p></div>
+  <div class="item"><span class="key">policy.sum</span><p class="val" data-t="policy.sum"><strong>Pros:</strong>&nbsp;Merchants pay {shops} less per card payment, and the hurdle for a new scheme falls from {ti0} to {ti1} (independent) and from {tb0} to {tb1} (bank-led). <strong>Cons:</strong> card users lose {rewards} in rewards per payment, and banks lose {margin} of margin.</p></div>
+  <div class="item"><span class="key">policy.row.mC</span><p class="val" data-t="policy.row.mC">Card fee for merchants</p></div>
+  <div class="item"><span class="key">policy.row.pC</span><p class="val" data-t="policy.row.pC">Card fee for consumers</p></div>
+  <div class="item"><span class="key">policy.row.piI</span><p class="val" data-t="policy.row.piI">Banks' margin per card payment</p></div>
+  <div class="item"><span class="key">policy.row.ti</span><p class="val" data-t="policy.row.ti">Entry hurdle, independent scheme</p></div>
+  <div class="item"><span class="key">policy.row.tb</span><p class="val" data-t="policy.row.tb">Entry hurdle, bank-led scheme</p></div>
+  <div class="item"><span class="key">policy.tag.shops</span><p class="val" data-t="policy.tag.shops">Merchants gain</p></div>
+  <div class="item"><span class="key">policy.tag.cards</span><p class="val" data-t="policy.tag.cards">Card users lose</p></div>
+  <div class="item"><span class="key">policy.tag.banks</span><p class="val" data-t="policy.tag.banks">Banks lose</p></div>
+  <div class="item"><span class="key">policy.tag.entry</span><p class="val" data-t="policy.tag.entry">Entry easier</p></div>
+
+  <h4>Charts and tables</h4>
+  <div class="item"><span class="key">chart.userbase (tooltip and table)</span><p class="val" data-t="chart.userbase">User base</p></div>
+  <div class="item"><span class="key">chart.short.indep / bank / sw (tooltips)</span><p class="val" data-t="chart.short.indep">Independent</p><p class="val" data-t="chart.short.bank">Bank-led</p><p class="val" data-t="chart.short.sw">Sticky consumers</p></div>
+  <div class="item"><span class="key">chart.marker.indep / bank / sw (threshold markers)</span><p class="val" data-t="chart.marker.indep">Indep.</p><p class="val" data-t="chart.marker.bank">Bank-led</p><p class="val" data-t="chart.marker.sw">Sticky</p></div>
+  <div class="item"><span class="key">fees.a2a.consumer · legend / tooltip</span><p class="val" data-t="fees.a2a.consumer">A2A fee for consumers</p><p class="val" data-t="fees.a2a.consumer.short">A2A, consumers</p></div>
+  <div class="item"><span class="key">fees.a2a.merchant · legend / tooltip</span><p class="val" data-t="fees.a2a.merchant">A2A fee for merchants</p><p class="val" data-t="fees.a2a.merchant.short">A2A, merchants</p></div>
+  <div class="item"><span class="key">fees.card.consumer · legend / tooltip</span><p class="val" data-t="fees.card.consumer">Card fee for consumers</p><p class="val" data-t="fees.card.consumer.short">Card, consumers</p></div>
+  <div class="item"><span class="key">reach.merchants · legend / tooltip</span><p class="val" data-t="reach.merchants">Merchants accepting A2A</p><p class="val" data-t="reach.merchants.short">Merchants</p></div>
+  <div class="item"><span class="key">reach.consumers · legend / tooltip</span><p class="val" data-t="reach.consumers">Consumers paying by A2A</p><p class="val" data-t="reach.consumers.short">Consumers</p></div>
+  <div class="item"><span class="key">tbl.* (numbers table headers)</span><p class="val" data-t="tbl.indep">Profit: indep.</p><p class="val" data-t="tbl.bank">Profit: bank-led</p><p class="val" data-t="tbl.sw">Profit: sticky</p><p class="val" data-t="tbl.n">Merchants (opting in)</p><p class="val" data-t="tbl.pA">A2A consumer fee</p><p class="val" data-t="tbl.mA">A2A merchant fee</p></div>
+  <div class="item"><span class="key">policy.col.* (policy table headers)</span><p class="val" data-t="policy.col.now">Now</p><p class="val" data-t="policy.col.after">Lower cap</p><p class="val" data-t="policy.col.change">Change</p></div>
+
+  <h4>Tour</h4>
+  <div class="item"><span class="key">tour.1.title</span><p class="val" data-t="tour.1.title">No users, no entry</p></div>
+  <div class="item"><span class="key">tour.1.body</span><p class="val" data-t="tour.1.body">We start with an app almost nobody uses: 8% of consumers. Whatever fees it sets, it cannot make money at the checkout, so the verdict says it does not enter the market.</p></div>
+  <div class="item"><span class="key">tour.2.title</span><p class="val" data-t="tour.2.title">Give it a user base</p></div>
+  <div class="item"><span class="key">tour.2.body</span><p class="val" data-t="tour.2.body">Now 45% of consumers already use the app for transfers. Entry pays: A2A signs up a quarter of the vendors and offers users a little more than their card does.</p></div>
+  <div class="item"><span class="key">tour.3.title</span><p class="val" data-t="tour.3.title">Where entry starts to pay</p></div>
+  <div class="item"><span class="key">tour.3.body</span><p class="val" data-t="tour.3.body">The blue line is the entrant's profit. It stays at zero until the dashed marker, the entry threshold, and then rises. The other two lines show the same entrant backed by banks, or facing sticky consumers.</p></div>
+  <div class="item"><span class="key">tour.4.title</span><p class="val" data-t="tour.4.title">Pay consumers, charge merchants</p></div>
+  <div class="item"><span class="key">tour.4.body</span><p class="val" data-t="tour.4.body">Cards are accepted by every merchant, so the entrant has to outbid them on the consumer side. It pays for that reward with the fee it charges vendors. As more of them accept A2A, the reward the network needs shrinks.</p></div>
+  <div class="item"><span class="key">tour.5.title</span><p class="val" data-t="tour.5.title">The card networks hold still</p></div>
+  <div class="item"><span class="key">tour.5.body</span><p class="val" data-t="tour.5.body">Would Visa and Mastercard cut their fees to stop the app? Usually not: a lower fee costs margin on every card payment, while only A2A's users can leave. In the thesis a parameter sweep shows they keep their fees in 99.5% of cases.</p></div>
+  <div class="item"><span class="key">tour.6.title</span><p class="val" data-t="tour.6.title">Enter the banks</p></div>
+  <div class="item"><span class="key">tour.6.body</span><p class="val" data-t="tour.6.body">Now the same app is backed by banks. Every payment that moves from card to app costs the issuing bank its card margin, and the app must make up for it. With the same 45% user base, entry no longer pays.</p></div>
+  <div class="item"><span class="key">tour.7.title</span><p class="val" data-t="tour.7.title">Who controls, who owns</p></div>
+  <div class="item"><span class="key">tour.7.body</span><p class="val" data-t="tour.7.body">Here a bank consortium owns 60% of the app and 75% of consumers are on board. Switch who sets the banks' compensation, or move the ownership slider: the profit is split differently, but the entry threshold stays where it is.</p></div>
+  <div class="item"><span class="key">tour.8.title</span><p class="val" data-t="tour.8.title">Habits matter</p></div>
+  <div class="item"><span class="key">tour.8.body</span><p class="val" data-t="tour.8.body">Some consumers stick with their card out of habit. To win the most reluctant user it wants, the app has to pay every switcher the same reward, so each user costs more and the green threshold moves right.</p></div>
+  <div class="item"><span class="key">tour.9.title</span><p class="val" data-t="tour.9.title">The policy lever</p></div>
+  <div class="item"><span class="key">tour.9.body</span><p class="val" data-t="tour.9.body">Regulators cap the interchange fee between banks. Cut the cap here: merchants pay less and new schemes enter more easily, but card users lose rewards and banks lose margin.</p></div>
+  <div class="item"><span class="key">tour.10.title</span><p class="val" data-t="tour.10.title">Your turn</p></div>
+  <div class="item"><span class="key">tour.10.body</span><p class="val" data-t="tour.10.body">Pick a scenario or move any slider; numbers and charts update dynamically. The glossary at the bottom explains key terms.</p></div>
+  <div class="item"><span class="key">tour.next / tour.back / tour.done / tour.close</span><p class="val" data-t="tour.next">Next</p><p class="val" data-t="tour.back">Back</p><p class="val" data-t="tour.done">Explore</p><p class="val" data-t="tour.close">Close tour</p></div>
+</div>
+
+<style>
+.tour-card { position: fixed; z-index: 30; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(380px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; padding: 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); display: grid; gap: 10px; }
+.tour-card .count { font: 500 0.75rem var(--mono); color: var(--ink-3); }
+.tour-card p { font-size: 0.92rem; color: var(--ink-2); }
+.tour-card .actions { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.tour-card .actions div { display: flex; gap: 8px; }
+.tour-card .x { border: 0; background: transparent; color: var(--ink-3); font: 500 0.85rem var(--body); cursor: pointer; min-height: 40px; padding: 0 4px; }
+.tour-focus { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 14px; scroll-margin: 24px; }
+@media (max-width: 600px) { .tour-card { left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: auto; } }
+</style>
+<div class="tour-card" id="tour" role="dialog" aria-modal="false" aria-labelledby="tour-title" hidden="">
+  <span class="count" id="tour-count"></span>
+  <h3 id="tour-title"></h3>
+  <p id="tour-body"></p>
+  <div class="actions">
+    <button class="x" id="tour-close" type="button"></button>
+    <div>
+      <button class="btn ghost" id="tour-back" type="button"></button>
+      <button class="btn" id="tour-next" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  const PRESETS = {
+    base:       { model: "indep", beta: 0.45, bS: 0.8, lB: 0.5, lS: 1.0, cA: 0.5, pC: -0.1, mC: 0.5, cC: 0.2, piI: 0.3, sigma: 0.0, control: "scheme", sbar: 0.2 },
+    startup:    { model: "indep", beta: 0.08, bS: 0.8, lB: 0.5, lS: 1.0, cA: 0.5, pC: -0.1, mC: 0.5, cC: 0.2, piI: 0.3, sigma: 0.0, control: "scheme", sbar: 0.2 },
+    rewards:    { model: "indep", beta: 0.45, bS: 0.8, lB: 0.5, lS: 1.0, cA: 0.5, pC: -0.4, mC: 0.5, cC: 0.2, piI: 0.3, sigma: 0.0, control: "scheme", sbar: 0.2 },
+    consortium: { model: "bank",  beta: 0.75, bS: 0.8, lB: 0.5, lS: 1.0, cA: 0.5, pC: -0.1, mC: 0.5, cC: 0.2, piI: 0.25, sigma: 0.6, control: "scheme", sbar: 0.2 },
+    sticky:     { model: "sw",    beta: 0.55, bS: 0.8, lB: 0.5, lS: 1.0, cA: 0.5, pC: -0.1, mC: 0.5, cC: 0.2, piI: 0.3, sigma: 0.0, control: "scheme", sbar: 0.4 }
+  };
+  const SLIDERS = ["beta", "bS", "lB", "lS", "cA", "pC", "mC", "cC", "piI", "sigma", "sbar"];
+  const S = Object.assign({}, PRESETS.base);
+  const POL = { cut: 0.1, kappa: 0.6 };
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- editable texts ----------
+  const T = (key, vars = {}) => {
+    const el = document.querySelector(`#copy [data-t="${key}"]`);
+    const s = el ? el.innerHTML.trim() : key;
+    return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  };
+  const plain = (key, vars) => { const d = document.createElement("div"); d.innerHTML = T(key, vars); return d.textContent; };
+
+  // ---------- model ----------
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const D = (p) => p.bS - p.lB;
+  const X0 = (p, b) => p.bS + p.lS * b - p.cA + p.pC - p.lB;
+
+  // Maximise b*n*(X - D n) over n in [0,1]; fees follow from n (compensation tau, if any, is a cost).
+  function solveCore(p, b, X, extra = {}) {
+    const d = D(p);
+    if (b <= 0 || X <= 0) return { enters: false, n: 0, q: 0, profit: 0, pA: null, mA: null, ...extra };
+    const n = clamp(X / (2 * d), 0, 1);
+    const profit = b * n * (X - d * n);
+    return { enters: profit > 1e-9, n, q: 1, profit, pA: p.pC - p.lB * (1 - n), mA: p.bS * (1 - n) + p.lS * b, ...extra };
+  }
+  const independent = (p, b) => solveCore(p, b, X0(p, b));
+  function bankLed(p, b) {
+    const x0 = X0(p, b), s = p.sigma, pi = p.piI;
+    let X, tau;
+    if (p.control === "scheme") { tau = (2 * pi - s * x0) / (2 - s); X = x0 - tau; }
+    else { X = (x0 - pi) / (2 - s); tau = x0 - X; }
+    if (x0 <= pi) X = Math.min(X, 0);
+    return solveCore(p, b, X, { tau });
+  }
+  function sticky(p, b) {
+    const d = D(p), sb = p.sbar;
+    if (sb <= 0) return independent(p, b);
+    const x0 = X0(p, b), Xh = x0 - p.lS * b, H = sb - p.lS * b;
+    if (b > 0 && H > 0 && Xh > 0 && Xh < 3 * H) {
+      let n = Xh / (3 * d), q = Xh / (3 * H);
+      if (n > 1) { n = 1; q = clamp((Xh - d) / (2 * H), 0, 1); }
+      const profit = b * n * q * (Xh - d * n - H * q);
+      return { enters: profit > 1e-9, n, q, profit, pA: p.pC - p.lB * (1 - n) - sb * q, mA: p.bS * (1 - n) + p.lS * b * q };
+    }
+    const r = solveCore(p, b, x0 - sb);
+    if (r.enters) r.pA = p.pC - p.lB * (1 - r.n) - sb;
+    return r;
+  }
+  const SOLVERS = { indep: independent, bank: bankLed, sw: sticky };
+  const raw = (p) => (p.cA + p.lB - p.bS - p.pC) / p.lS;
+  const THRESH = {
+    indep: (p) => Math.max(0, raw(p)),
+    bank: (p) => Math.max(0, raw(p) + p.piI / p.lS),
+    sw: (p) => { const Xh = p.bS + p.pC - p.cA - p.lB; return Xh > 0 ? 0 : (-Xh + p.sbar) / p.lS; }
+  };
+  function cardReply(p, b) {
+    const d = D(p), x0 = X0(p, b);
+    if (x0 <= 0 || b <= 0) return { kind: "blockaded" };
+    const pInt = d / b - (p.bS + p.lS * b - p.cA - p.lB + p.mC - p.cC) / 2;
+    const pDet = p.cA + p.lB - p.bS - p.lS * b;
+    if (pInt >= p.pC) return { kind: "keep" };
+    if (pInt <= pDet) return { kind: "deter", price: pDet };
+    return { kind: "cut", price: pInt };
+  }
+  // Lower interchange cap by c: p_C rises by (1-k)c, pi_I falls by k c, m_C falls by c.
+  const policyState = (p, c, k) => ({ ...p, pC: p.pC + (1 - k) * c, piI: Math.max(0, p.piI - k * c), mC: p.mC - c });
+
+  // ---------- formatting ----------
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const num = (x) => (x === null || x === undefined || !isFinite(x)) ? "–" : (Math.abs(x) < 0.005 ? "0.00" : x.toFixed(2).replace("-", "−"));
+  const signed = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2);
+  const thrPct = (t) => (t > 1 ? "> 100%" : pct(t));
+  const pp = (x) => { const v = Math.round(x * 100); return `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v)} pp`; };
+  const COLORS = { indep: "--s1", bank: "--s2", sw: "--s3" };
+  const ICON_OK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>';
+  const ICON_NO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+
+  // ---------- charts (hand-drawn SVG) ----------
+  const GRID_N = 101;
+  const betas = Array.from({ length: GRID_N }, (_, i) => i / (GRID_N - 1));
+  function niceTicks(lo, hi, count = 5) {
+    const span = hi - lo || 1, step0 = span / count, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= count) || 10 * mag;
+    const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) t.push(+v.toFixed(10));
+    return t;
+  }
+  function drawChart(el, cfg) {
+    const W = Math.max(280, el.clientWidth), H = cfg.height || 250, narrow = W < 520;
+    const m = { l: 46, r: 12, t: cfg.vlines && cfg.vlines.length ? 56 : 12, b: 30 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    let ymin = cfg.yMin !== undefined ? cfg.yMin : Infinity, ymax = cfg.yMax !== undefined ? cfg.yMax : -Infinity;
+    if (cfg.yMin === undefined || cfg.yMax === undefined) {
+      cfg.series.forEach((s) => s.values.forEach((v) => { if (v !== null && isFinite(v)) { if (cfg.yMin === undefined) ymin = Math.min(ymin, v); if (cfg.yMax === undefined) ymax = Math.max(ymax, v); } }));
+      if (!isFinite(ymin)) ymin = 0; if (!isFinite(ymax)) ymax = 1;
+      if (cfg.yMin === undefined && cfg.zeroBase) ymin = Math.min(0, ymin);
+      if (ymax - ymin < 1e-6) ymax = ymin + 1;
+      const pad = (ymax - ymin) * 0.08; if (cfg.yMax === undefined) ymax += pad; if (cfg.yMin === undefined && !cfg.zeroBase) ymin -= pad;
+    }
+    const ticks = niceTicks(ymin, ymax, narrow ? 4 : 5);
+    ymin = Math.min(ymin, ticks[0]); ymax = Math.max(ymax, ticks[ticks.length - 1]);
+    const x = (b) => m.l + b * iw, y = (v) => m.t + (1 - (v - ymin) / (ymax - ymin)) * ih;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cfg.aria}">`;
+    ticks.forEach((t) => {
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--line)" stroke-width="1" ${Math.abs(t) < 1e-9 ? "" : 'stroke-dasharray="2 4"'}/>`;
+      s += `<text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${cfg.yFmt ? cfg.yFmt(t) : t}</text>`;
+    });
+    (narrow ? [0, 0.5, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1]).forEach((t) => { s += `<text x="${x(t)}" y="${H - 10}" text-anchor="${t === 0 ? "start" : t === 1 ? "end" : "middle"}">${Math.round(t * 100)}%</text>`; });
+    s += `<rect x="${x(S.beta) - 3}" y="${m.t}" width="6" height="${ih}" style="fill:var(--accent-soft)"/>`;
+    if (cfg.vlines) {
+      const placed = [];
+      cfg.vlines.filter((v) => v.x <= 1).sort((a, b) => a.x - b.x).forEach((v) => {
+        const px = x(v.x), w = v.label.length * 6.8 + 8;
+        const anchor = px < m.l + w / 2 ? "start" : px > W - m.r - w / 2 ? "end" : "middle";
+        const lo = anchor === "start" ? px : anchor === "end" ? px - w : px - w / 2, hi = lo + w;
+        let row = 0; while (placed.some((q) => q.row === row && lo < q.hi && hi > q.lo)) row++;
+        placed.push({ lo, hi, row });
+        s += `<line x1="${px}" x2="${px}" y1="${m.t - 4 - row * 12}" y2="${m.t + ih}" style="stroke:var(${v.color})" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+        s += `<text x="${px}" y="${m.t - 8 - row * 12}" text-anchor="${anchor}" style="fill:var(--ink-2)">${v.label}</text>`;
+      });
+    }
+    cfg.series.forEach((ser) => {
+      let d = "", pen = false;
+      ser.values.forEach((v, i) => { if (v === null || !isFinite(v)) { pen = false; return; } d += `${pen ? "L" : "M"}${x(betas[i]).toFixed(1)},${y(clamp(v, ymin, ymax)).toFixed(1)}`; pen = true; });
+      s += `<path d="${d}" style="fill:none;stroke:var(${ser.color})" stroke-width="${ser.width || 2}" stroke-linejoin="round" stroke-linecap="round" ${ser.dash ? 'stroke-dasharray="6 4"' : ""}/>`;
+    });
+    const ci = Math.round(S.beta * (GRID_N - 1));
+    cfg.series.forEach((ser) => { const v = ser.values[ci]; if (v !== null && isFinite(v) && !ser.dash) s += `<circle cx="${x(betas[ci])}" cy="${y(v)}" r="4.5" style="fill:var(${ser.color});stroke:var(--surface)" stroke-width="2"/>`; });
+    s += `<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" style="stroke:var(--ink-3)" stroke-width="1" visibility="hidden"/>`;
+    s += `<rect class="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip" hidden></div>`;
+    el.innerHTML = s;
+    const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh"), hit = el.querySelector(".hit");
+    const move = (ev) => {
+      const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * (W / r.width);
+      const i = Math.round(clamp((sx - m.l) / iw, 0, 1) * (GRID_N - 1));
+      xh.setAttribute("x1", x(betas[i])); xh.setAttribute("x2", x(betas[i])); xh.setAttribute("visibility", "visible");
+      let h = `<div class="row" style="margin-bottom:4px"><span>${plain("chart.userbase")}</span><b>${pct(betas[i])}</b></div>`;
+      cfg.series.forEach((ser) => { const v = ser.values[i]; h += `<div class="row"><span><i style="background:var(${ser.color})"></i>${ser.short || ser.name}</span><b>${v === null || !isFinite(v) ? "–" : cfg.tipFmt ? cfg.tipFmt(v) : num(v)}</b></div>`; });
+      tip.innerHTML = h; tip.hidden = false;
+      const px = (x(betas[i]) / W) * r.width, tw = tip.offsetWidth;
+      tip.style.left = `${px + 12 + tw > r.width ? px - tw - 12 : px + 12}px`; tip.style.top = `${(m.t / H) * r.height}px`;
+    };
+    hit.addEventListener("pointermove", move);
+    hit.addEventListener("pointerdown", move);
+    hit.addEventListener("pointerleave", () => { tip.hidden = true; xh.setAttribute("visibility", "hidden"); });
+  }
+  const legend = (el, items) => { el.innerHTML = items.map((it) => `<span><i class="${it.dash ? "dash" : ""}" style="border-color:var(${it.color})"></i>${it.name}</span>`).join(""); };
+
+  // ---------- render ----------
+  function render() {
+    const p = S, d = D(p), dOk = d > 0.02;
+    SLIDERS.forEach((k) => { $(k).value = p[k]; });
+    $("cut").value = POL.cut; $("kappa").value = POL.kappa;
+    $("o-beta").textContent = pct(p.beta);
+    ["bS", "lB", "lS", "cA", "pC", "mC", "cC", "piI", "sbar"].forEach((k) => { $("o-" + k).textContent = num(p[k]); });
+    $("o-sigma").textContent = pct(p.sigma);
+    document.querySelectorAll("[data-model]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.model === p.model)));
+    document.querySelectorAll("[data-control]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.control === p.control)));
+    $("g-bank").style.opacity = p.model === "bank" ? "1" : "0.55";
+    $("g-sw").style.opacity = p.model === "sw" ? "1" : "0.55";
+
+    const warn = $("v-warn");
+    warn.hidden = dOk;
+    warn.innerHTML = dOk ? "" : T("warn.regularity");
+
+    const r = dOk ? SOLVERS[p.model](p, p.beta) : { enters: false, n: 0, q: 0, profit: 0 };
+    const thr = dOk ? THRESH[p.model](p) : NaN;
+    $("v-title").textContent = plain("name." + p.model);
+    const pill = $("v-pill");
+    pill.className = r.enters ? "pill good" : "pill bad";
+    pill.innerHTML = (r.enters ? ICON_OK : ICON_NO) + T(r.enters ? "pill.in" : "pill.out");
+    $("k-n").textContent = r.enters ? pct(r.n) : "–";
+    $("k-rew").textContent = r.enters ? signed(p.pC - r.pA) : "–";
+    $("k-m").textContent = r.enters ? num(r.mA) : "–";
+    $("k-thr").textContent = dOk ? thrPct(thr) : "–";
+    $("k-thr-s").textContent = !dOk ? "" : thr <= 0 ? plain("thr.any") : plain("thr.of");
+
+    const thrTxt = thr > 1 ? T("thr.never") : T("thr.share", { pct: pct(thr) });
+    const vars = { beta: pct(p.beta), n: pct(r.n || 0), reward: num(p.pC - r.pA), mA: num(r.mA), thr: thrTxt, q: pct(r.q || 0),
+                   tau: num(r.tau), bi: pct(THRESH.indep(p)), pi: num(p.piI),
+                   who: T(p.control === "scheme" ? "story.who.scheme" : "story.who.bank"), subsidy: r.tau < 0 ? T("story.subsidy") : "" };
+    $("v-story").innerHTML = !dOk ? T("story.irregular") : T(`story.${p.model}.${r.enters ? "in" : "out"}`, vars);
+
+    const rep = dOk ? cardReply(p, p.beta) : { kind: "blockaded" };
+    $("reply-text").innerHTML = T("reply." + rep.kind, { price: num(rep.price) }) + (p.model !== "indep" ? " " + T("reply.note") : "");
+
+    const sols = { indep: [], bank: [], sw: [] };
+    betas.forEach((b) => { ["indep", "bank", "sw"].forEach((k) => sols[k].push(dOk ? SOLVERS[k](p, b) : null)); });
+    const profitSeries = ["indep", "bank", "sw"].map((k) => ({ name: plain("name." + k), short: plain("chart.short." + k), color: COLORS[k], width: k === p.model ? 2.6 : 1.6, values: sols[k].map((x) => (x ? x.profit : null)) }));
+    legend($("lg-profit"), profitSeries);
+    const vl = dOk ? ["indep", "bank", "sw"].map((k) => ({ x: THRESH[k](p), color: COLORS[k], label: `${plain("chart.marker." + k)} ${pct(THRESH[k](p))}` })) : [];
+    drawChart($("ch-profit"), { series: profitSeries, vlines: vl, zeroBase: true, aria: "Entrant profit against user base", yFmt: (t) => t.toFixed(2), height: 270 });
+
+    const cur = sols[p.model];
+    const feeSeries = [
+      { name: plain("fees.a2a.consumer"), short: plain("fees.a2a.consumer.short"), color: "--s1", values: cur.map((x) => (x && x.enters ? x.pA : null)) },
+      { name: plain("fees.a2a.merchant"), short: plain("fees.a2a.merchant.short"), color: "--s2", values: cur.map((x) => (x && x.enters ? x.mA : null)) },
+      { name: plain("fees.card.consumer"), short: plain("fees.card.consumer.short"), color: "--ref", dash: true, values: betas.map(() => p.pC) }
+    ];
+    legend($("lg-fees"), feeSeries);
+    drawChart($("ch-fees"), { series: feeSeries, aria: "Entrant fees against user base", yFmt: (t) => t.toFixed(2), height: 230 });
+    const reachSeries = [
+      { name: plain("reach.merchants"), short: plain("reach.merchants.short"), color: "--s1", values: cur.map((x) => (x ? (x.enters ? x.n : 0) : null)) },
+      { name: plain("reach.consumers"), short: plain("reach.consumers.short"), color: "--s3", values: cur.map((x, i) => (x ? (x.enters ? betas[i] * x.q : 0) : null)) }
+    ];
+    legend($("lg-reach"), reachSeries);
+    drawChart($("ch-reach"), { series: reachSeries, yMin: 0, yMax: 1, aria: "Merchants and consumers using A2A against user base", yFmt: (t) => Math.round(t * 100) + "%", tipFmt: pct, height: 230 });
+
+    let t = "<thead><tr>" + ["chart.userbase", "tbl.indep", "tbl.bank", "tbl.sw", "tbl.n", "tbl.pA", "tbl.mA"].map((k) => `<th>${plain(k)}</th>`).join("") + "</tr></thead><tbody>";
+    for (let i = 0; i < GRID_N; i += 10) {
+      const c = cur[i];
+      t += `<tr><td>${pct(betas[i])}</td><td>${num(sols.indep[i]?.profit)}</td><td>${num(sols.bank[i]?.profit)}</td><td>${num(sols.sw[i]?.profit)}</td><td>${c && c.enters ? pct(c.n) : "–"}</td><td>${c && c.enters ? num(c.pA) : "–"}</td><td>${c && c.enters ? num(c.mA) : "–"}</td></tr>`;
+    }
+    $("tbl").innerHTML = t + "</tbody>";
+    renderPolicy(dOk);
+  }
+
+  function renderPolicy(dOk) {
+    const p = S, c = POL.cut, k = POL.kappa, q = policyState(p, c, k);
+    $("o-cut").textContent = num(c); $("o-kappa").textContent = pct(k);
+    const ti0 = THRESH.indep(p), ti1 = THRESH.indep(q), tb0 = THRESH.bank(p), tb1 = THRESH.bank(q);
+    const tag = (cls, key) => `<span class="tag ${cls}">${plain(key)}</span>`;
+    const rows = [
+      [plain("policy.row.mC"), num(p.mC), num(q.mC), signed(q.mC - p.mC), tag("up", "policy.tag.shops")],
+      [plain("policy.row.pC"), num(p.pC), num(q.pC), signed(q.pC - p.pC), tag("down", "policy.tag.cards")],
+      [plain("policy.row.piI"), num(p.piI), num(q.piI), signed(q.piI - p.piI), tag("down", "policy.tag.banks")],
+      [plain("policy.row.ti"), thrPct(ti0), thrPct(ti1), pp(ti1 - ti0), tag("up", "policy.tag.entry")],
+      [plain("policy.row.tb"), thrPct(tb0), thrPct(tb1), pp(tb1 - tb0), tag("up", "policy.tag.entry")]
+    ];
+    $("policy-tbl").innerHTML = `<thead><tr><th></th><th>${plain("policy.col.now")}</th><th>${plain("policy.col.after")}</th><th>${plain("policy.col.change")}</th><th></th></tr></thead><tbody>` +
+      rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") + "</tbody>";
+    $("policy-sum").innerHTML = c <= 0 || !dOk ? T("policy.none") : T("policy.sum", {
+      cut: num(c), shops: num(p.mC - q.mC), rewards: num(q.pC - p.pC), margin: num(p.piI - q.piI),
+      ti0: thrPct(ti0), ti1: thrPct(ti1), tb0: thrPct(tb0), tb1: thrPct(tb1)
+    });
+    $("policy-apply").disabled = c <= 0;
+  }
+
+  // ---------- wiring ----------
+  const clearPreset = () => document.querySelectorAll("[data-preset]").forEach((c) => c.setAttribute("aria-pressed", "false"));
+  SLIDERS.forEach((k) => $(k).addEventListener("input", (e) => { S[k] = parseFloat(e.target.value); clearPreset(); render(); }));
+  ["cut", "kappa"].forEach((k) => $(k).addEventListener("input", (e) => { POL[k] = parseFloat(e.target.value); renderPolicy(D(S) > 0.02); }));
+  $("policy-apply").addEventListener("click", () => {
+    const q = policyState(S, POL.cut, POL.kappa);
+    S.pC = clamp(+q.pC.toFixed(2), -0.6, 0.3); S.mC = clamp(+q.mC.toFixed(2), 0.1, 1.2); S.piI = clamp(+q.piI.toFixed(2), 0, 1);
+    POL.cut = 0; clearPreset(); render();
+  });
+  document.querySelectorAll("[data-model]").forEach((b) => b.addEventListener("click", () => { S.model = b.dataset.model; clearPreset(); render(); }));
+  document.querySelectorAll("[data-control]").forEach((b) => b.addEventListener("click", () => { S.control = b.dataset.control; clearPreset(); render(); }));
+  document.querySelectorAll("[data-preset]").forEach((c) => c.addEventListener("click", () => {
+    Object.assign(S, PRESETS[c.dataset.preset]);
+    document.querySelectorAll("[data-preset]").forEach((o) => o.setAttribute("aria-pressed", String(o === c)));
+    render();
+  }));
+  let raf = 0;
+  const onResize = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); };
+  window.addEventListener("resize", onResize);
+
+  // ---------- guided tour ----------
+  const base = PRESETS.base;
+  const TOUR = [
+    { target: "verdict", state: { ...PRESETS.startup } },
+    { target: "verdict", state: { ...base } },
+    { target: "profit-card", state: { ...base } },
+    { target: "fees-card", state: { ...base } },
+    { target: "reply", state: { ...base } },
+    { target: "verdict", state: { ...base, model: "bank" } },
+    { target: "g-bank", state: { ...PRESETS.consortium } },
+    { target: "profit-card", state: { ...base, model: "sw", beta: 0.55 } },
+    { target: "policy", state: { ...base }, pol: { cut: 0.1, kappa: 0.6 } },
+    { target: "controls", state: { ...base } }
+  ];
+  let step = -1, focused = null;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function showStep(i) {
+    step = i;
+    const st = TOUR[i];
+    Object.assign(S, st.state); if (st.pol) Object.assign(POL, st.pol);
+    clearPreset(); render();
+    if (focused) focused.classList.remove("tour-focus");
+    focused = $(st.target); focused.classList.add("tour-focus");
+    focused.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    $("tour-count").textContent = `${i + 1} / ${TOUR.length}`;
+    $("tour-title").innerHTML = T(`tour.${i + 1}.title`);
+    $("tour-body").innerHTML = T(`tour.${i + 1}.body`);
+    $("tour-back").textContent = plain("tour.back"); $("tour-back").disabled = i === 0;
+    $("tour-next").textContent = plain(i === TOUR.length - 1 ? "tour.done" : "tour.next");
+    $("tour-close").textContent = plain("tour.close");
+    $("tour").hidden = false;
+  }
+  function endTour() {
+    $("tour").hidden = true; step = -1;
+    if (focused) { focused.classList.remove("tour-focus"); focused = null; }
+  }
+  $("tour-start").addEventListener("click", () => showStep(0));
+  $("tour-next").addEventListener("click", () => (step < TOUR.length - 1 ? showStep(step + 1) : endTour()));
+  $("tour-back").addEventListener("click", () => step > 0 && showStep(step - 1));
+  $("tour-close").addEventListener("click", endTour);
+  document.addEventListener("keydown", (e) => {
+    if (step < 0 || e.target.closest("input, [contenteditable='true']")) return;
+    if (e.key === "Escape") endTour();
+    else if (e.key === "ArrowRight") $("tour-next").click();
+    else if (e.key === "ArrowLeft") $("tour-back").click();
+  });
+
+  window.__sim = { render, renderPolicy: () => renderPolicy(D(S) > 0.02) };
+  render();
+}
+</script>
+
+<!-- EDIT-MODE:START  Remove everything from here to EDIT-MODE:END before publishing, if you like.
+     Open the page with #edit at the end of its address (index.html#edit) to edit texts. -->
+<style>
+#edit-bar { position: fixed; z-index: 40; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.85rem; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25); }
+#edit-bar button { font: 600 0.82rem var(--body); border: 1px solid currentColor; background: transparent; color: inherit; padding: 7px 10px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+#edit-bar .msg { opacity: 0.8; }
+body.editing [contenteditable="true"] { outline: 1px dashed var(--accent); outline-offset: 2px; cursor: text; }
+body.editing.show-copy #copy { display: grid; gap: 10px; max-width: 1180px; margin: 0 auto 120px; padding: 18px max(16px, env(safe-area-inset-left, 0px)); background: var(--surface-2); border-radius: 14px; }
+body.editing.show-copy #copy h4 { font: 700 1rem var(--display); margin-top: 8px; }
+</style>
+<div id="edit-bar" hidden="">
+  <span class="msg" id="edit-msg">Editing texts: click any text to change it.</span>
+  <button type="button" id="edit-toggle">Pause editing</button>
+  <button type="button" id="edit-copytexts">Show changing texts</button>
+  <button type="button" id="edit-download">Download edited file</button>
+  <button type="button" id="edit-copy">Copy HTML</button>
+  <button type="button" id="edit-exit">Exit</button>
+</div>
+<script>
+{
+  const bar = document.getElementById("edit-bar"), msg = document.getElementById("edit-msg");
+  const EDITABLE = "h1, h2, h3, h4, p, li > span, dt, dd, .eyebrow, .tag, label, .hint, .sublabel, .stat .k, .stat .s, summary, .chip, .seg button, .byline, #tour-start, #policy-apply, .foot, footer p";
+  let on = false;
+  const targets = () => [...document.querySelectorAll(EDITABLE)].filter((el) =>
+    !el.closest("[data-dyn], #edit-bar, #tour, .chart, .legend, table") && !el.hasAttribute("data-dyn") && !el.querySelector(EDITABLE));
+  function setEditing(v) {
+    on = v;
+    document.body.classList.toggle("editing", v);
+    targets().concat([...document.querySelectorAll("#copy [data-t]")]).forEach((el) => {
+      if (v) el.setAttribute("contenteditable", "true"); else el.removeAttribute("contenteditable");
+    });
+    document.getElementById("edit-toggle").textContent = v ? "Pause editing" : "Resume editing";
+    msg.textContent = v ? "Editing texts: click any text to change it." : "Paused: the page works normally.";
+  }
+  // While editing, clicks on buttons place the cursor instead of running the button.
+  document.addEventListener("click", (e) => {
+    if (on && e.target.closest("button") && !e.target.closest("#edit-bar")) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  document.getElementById("copy").addEventListener("input", () => window.__sim && window.__sim.render());
+  function cleanHTML() {
+    const root = document.documentElement.cloneNode(true);
+    root.querySelectorAll("[contenteditable]").forEach((el) => el.removeAttribute("contenteditable"));
+    root.querySelectorAll("[data-dyn]").forEach((el) => { el.innerHTML = ""; });
+    root.querySelector("body").removeAttribute("class");
+    root.querySelector("#edit-bar").setAttribute("hidden", "");
+    root.querySelector("#tour").setAttribute("hidden", "");
+    root.querySelectorAll(".tour-focus").forEach((el) => el.classList.remove("tour-focus"));
+    root.querySelectorAll("#v-warn").forEach((el) => el.setAttribute("hidden", ""));
+    root.querySelectorAll("[style*='opacity']").forEach((el) => { el.style.removeProperty("opacity"); if (!el.getAttribute("style")) el.removeAttribute("style"); });
+    root.querySelector("#edit-msg").textContent = "Editing texts: click any text to change it.";
+    root.querySelector("#edit-toggle").textContent = "Pause editing";
+    root.querySelector("#edit-copytexts").textContent = "Show changing texts";
+    root.querySelectorAll("details[open]").forEach((el) => el.removeAttribute("open"));
+    return "<!DOCTYPE html>\n" + root.outerHTML;
+  }
+  document.getElementById("edit-toggle").addEventListener("click", () => setEditing(!on));
+  document.getElementById("edit-copytexts").addEventListener("click", (e) => {
+    const show = document.body.classList.toggle("show-copy");
+    e.target.textContent = show ? "Hide changing texts" : "Show changing texts";
+    if (show) document.getElementById("copy").scrollIntoView({ block: "start" });
+  });
+  document.getElementById("edit-download").addEventListener("click", () => {
+    const blob = new Blob([cleanHTML()], { type: "text/html" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "index.html";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    msg.textContent = "Download started. If nothing happens, use Copy HTML.";
+  });
+  document.getElementById("edit-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(cleanHTML()); msg.textContent = "Copied. Paste it into index.html."; }
+    catch (err) { msg.textContent = "Copying was blocked here. Open the file in your own browser and try again."; }
+  });
+  document.getElementById("edit-exit").addEventListener("click", () => {
+    setEditing(false); bar.hidden = true; document.body.classList.remove("show-copy");
+    history.replaceState(null, "", location.pathname + location.search);
+  });
+  function check() { if (location.hash === "#edit") { bar.hidden = false; setEditing(true); } }
+  window.addEventListener("hashchange", check);
+  check();
+}
+</script>
+<!-- EDIT-MODE:END -->
+
+
+</body></html>
